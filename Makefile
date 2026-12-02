@@ -1,23 +1,31 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -pthread -Iinclude -MMD -MP
-SRC = $(wildcard src/*.c)
-OBJ = $(SRC:src/%.c=build/%.o)
-BIN = obligatorio
+CC        := gcc
+CFLAGS    := -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -pthread -Iinclude
 
-all: $(BIN)
+SRC_DIR   := src
+BUILD_DIR := build
+TARGET    := $(BUILD_DIR)/cantina
 
-$(BIN): $(OBJ)
-	$(CC) $(CFLAGS) $^ -o $@
+SRCS := $(wildcard $(SRC_DIR)/*.c)
+OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
+DEPS := $(OBJS:.o=.d)
 
-build/%.o: src/%.c | build
-	$(CC) $(CFLAGS) -c $< -o $@
+all: $(TARGET)
 
-build:
-	mkdir -p build
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+
+$(BUILD_DIR):
+	mkdir -p $@
+
+run: $(TARGET)
+	./$(TARGET)
 
 clean:
-	rm -rf build $(BIN)
+	rm -rf $(BUILD_DIR)
 
--include $(OBJ:.o=.d)
+-include $(DEPS)
 
-.PHONY: all clean
+.PHONY: all run clean
